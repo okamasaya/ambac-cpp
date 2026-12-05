@@ -25,6 +25,13 @@ else()
   target_compile_options(ambac_core PRIVATE -Wall -Wextra -Wpedantic)
 endif()
 
+# Static library with the C++ helpers that are not part of the ABI (motion check for animation tools).
+# Linked into host plugins (Maya, ...) so they need no separate shared library.
+add_library(ambac_static STATIC ${AMBAC_SOURCES} src/motion.cpp)
+target_include_directories(ambac_static PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+target_compile_definitions(ambac_static PUBLIC AMBAC_STATIC)
+
 if(AMBAC_BUILD_TESTS)
   enable_testing()
   # C++ internals are hidden in the shared library, so the C++ unit test
@@ -45,6 +52,12 @@ if(AMBAC_BUILD_TESTS)
   target_link_libraries(test_golden PRIVATE ambac_core)
   target_compile_definitions(test_golden PRIVATE AMBAC_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/golden")
   add_test(NAME golden COMMAND test_golden)
+
+  # The Maya C++ port's non-Maya part gives the same table and summary as the Python Maya plugin
+  add_executable(test_motion tests/test_motion.cpp)
+  target_link_libraries(test_motion PRIVATE ambac_static)
+  target_compile_definitions(test_motion PRIVATE AMBAC_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/golden")
+  add_test(NAME motion COMMAND test_motion WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 endif()
 
 include(GNUInstallDirs)

@@ -11,7 +11,9 @@
 extern "C" {
 #endif
 
-#if defined(_WIN32)
+#if defined(AMBAC_STATIC)
+#  define AMBAC_API
+#elif defined(_WIN32)
 #  ifdef AMBAC_BUILDING_DLL
 #    define AMBAC_API __declspec(dllexport)
 #  else

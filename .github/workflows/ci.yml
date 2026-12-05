@@ -11,3 +11,29 @@ jobs:
       - run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
       - run: cmake --build build --config Release
       - run: ctest --test-dir build -C Release --output-on-failure
+
+  maya-plugin:                            # plan C2: does the Maya C++ plugin compile against the devkit?
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        include:
+          - maya: "2025"
+            update: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - id: devkit
+        uses: blurstudio/mayaModuleActions/getMayaDevkit@v1   # MIT; downloads Autodesk's public devkit
+        with:
+          maya: ${{ matrix.maya }}
+          update: ${{ matrix.update }}
+          cache: true
+      - run: cmake -S maya -B build-maya -DCMAKE_BUILD_TYPE=Release -DMAYA_DEVKIT="${{ steps.devkit.outputs.devkit-path }}"
+      - run: cmake --build build-maya --config Release
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ambacCheckCpp-maya${{ matrix.maya }}-${{ matrix.os }}
+          path: |
+            build-maya/**/ambacCheckCpp.mll
+            build-maya/**/ambacCheckCpp.so
