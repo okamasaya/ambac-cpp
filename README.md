@@ -29,3 +29,9 @@ Eigen（MPL-2.0）、Minuit2 の単体版（LGPL-2.1 以上。別の共有ライ
 ## ライセンス
 
 Apache-2.0。詳しくは [LICENSE](LICENSE) と [NOTICE](NOTICE)。
+
+## 仕様と正解ベクトル
+
+仕様は ambac-py の `spec/README.md`（v0.1 案）にあります。C ABI の関数は、ambac-py が作った正解ベクトル（`tests/golden/`、写し）を同じ許す差で再現することを試験で確かめます（`tests/test_golden.cpp`）。ビット単位の一致は求めません（仕様 §1.5）。
+
+いま C ABI にある計算：`ambac_omega_c`・`ambac_theta_m`・`ambac_stop_reserve`（止めるための余力）、`ambac_distance_to_end`・`ambac_braking_angle`（関節ごとの配列、領域は呼ぶ側が用意）。NaN・無限大の入力は `AMBAC_ERR_NUMERIC` を返します。

@@ -10,7 +10,7 @@ option(AMBAC_BUILD_TESTS "Build tests" ON)
 # Core library: C++ implementation behind a C ABI (include/ambac/ambac.h).
 # The same shared library is loaded by the Python binding (nanobind, M3),
 # the MuJoCo plugin (M3), the ROS2 node (M4), Unity via P/Invoke (M5) and UE5.
-set(AMBAC_SOURCES src/limits.cpp src/c_api.cpp)
+set(AMBAC_SOURCES src/limits.cpp src/stopping.cpp src/c_api.cpp)
 add_library(ambac_core SHARED ${AMBAC_SOURCES})
 target_include_directories(ambac_core PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
@@ -39,6 +39,12 @@ if(AMBAC_BUILD_TESTS)
   add_executable(test_c_abi tests/test_c_abi.c)
   target_link_libraries(test_c_abi PRIVATE ambac_core)
   add_test(NAME c_abi COMMAND test_c_abi)
+
+  # V3: golden vectors from the Python reference (copies of ambac-py spec/golden/, see tests/golden/SOURCE.md)
+  add_executable(test_golden tests/test_golden.cpp)
+  target_link_libraries(test_golden PRIVATE ambac_core)
+  target_compile_definitions(test_golden PRIVATE AMBAC_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/golden")
+  add_test(NAME golden COMMAND test_golden)
 endif()
 
 include(GNUInstallDirs)
