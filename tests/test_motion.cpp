@@ -32,7 +32,9 @@ static std::vector<std::vector<std::string>> read_csv(const std::string& path) {
 static std::string slurp(const std::string& path) {
   std::ifstream f(path, std::ios::binary);
   std::stringstream ss; ss << f.rdbuf();
-  return ss.str();
+  std::string s = ss.str(), out;
+  for (char c : s) if (c != '\r') out += c;   // git on Windows may check text files out with CRLF
+  return out;
 }
 
 int main() {
