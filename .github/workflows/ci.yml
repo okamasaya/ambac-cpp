@@ -17,10 +17,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        maya: ["2025", "2026", "2027"]
         include:
           - maya: "2025"
             update: "1"
+          - maya: "2026"
+            update: "0"
+          - maya: "2027"
+            update: "0"
     steps:
       - uses: actions/checkout@v4
       - id: devkit
@@ -29,6 +34,12 @@ jobs:
           maya: ${{ matrix.maya }}
           update: ${{ matrix.update }}
           cache: true
+      - name: devkit license files (read before distributing the plugin)
+        shell: bash
+        run: |
+          d="${{ steps.devkit.outputs.devkit-path }}"
+          find "$d" -maxdepth 3 -iname '*licen*' -o -maxdepth 3 -iname '*eula*' -o -maxdepth 3 -iname '*readme*' -o -maxdepth 3 -iname '*notice*' -o -maxdepth 3 -iname '*terms*' | head -20
+          for f in $(find "$d" -maxdepth 3 \( -iname '*licen*' -o -iname '*eula*' -o -iname '*terms*' \) -type f | head -3); do echo "=== $f"; head -c 6000 "$f"; echo; done
       - run: cmake -S maya -B build-maya -DCMAKE_BUILD_TYPE=Release -DMAYA_DEVKIT="${{ steps.devkit.outputs.devkit-path }}"
       - run: cmake --build build-maya --config Release
       - uses: actions/upload-artifact@v4
@@ -37,3 +48,4 @@ jobs:
           path: |
             build-maya/**/ambacCheckCpp.mll
             build-maya/**/ambacCheckCpp.so
+            build-maya/**/ambacCheckCpp.bundle
