@@ -13,85 +13,9 @@
 #include <vector>
 
 #include "ambac/ambac.h"
+#include "ambac/json_mini.hpp"
 
-// ---- a minimal JSON reader (enough for the golden files; tests only) ---------------------------------
-struct J {
-  enum T { Null, Bool, Num, Str, Arr, Obj } t = Null;
-  bool b = false;
-  double n = 0;
-  std::string s;
-  std::vector<J> a;
-  std::map<std::string, J> o;
-  std::vector<std::string> keys;  // object keys in file order
-  const J& operator[](const std::string& k) const {
-    auto it = o.find(k);
-    if (it == o.end()) { std::fprintf(stderr, "missing key %s\n", k.c_str()); std::exit(2); }
-    return it->second;
-  }
-  double num() const {  // "inf", "-inf", "nan" are written as strings
-    if (t == Num) return n;
-    if (t == Str && s == "inf") return INFINITY;
-    if (t == Str && s == "-inf") return -INFINITY;
-    if (t == Str && s == "nan") return NAN;
-    std::fprintf(stderr, "not a number\n");
-    std::exit(2);
-  }
-  std::vector<double> vec() const {
-    std::vector<double> v;
-    for (const auto& x : a) v.push_back(x.num());
-    return v;
-  }
-};
-
-struct Parser {
-  const std::string& src;
-  size_t i = 0;
-  void ws() { while (i < src.size() && std::isspace(static_cast<unsigned char>(src[i]))) ++i; }
-  J value() {
-    ws();
-    J j;
-    char c = src[i];
-    if (c == '{') {
-      j.t = J::Obj; ++i; ws();
-      if (src[i] == '}') { ++i; return j; }
-      for (;;) {
-        ws(); std::string k = str(); ws(); ++i;  // ':'
-        j.keys.push_back(k);
-        j.o[k] = value(); ws();
-        if (src[i++] == '}') break;
-      }
-    } else if (c == '[') {
-      j.t = J::Arr; ++i; ws();
-      if (src[i] == ']') { ++i; return j; }
-      for (;;) { j.a.push_back(value()); ws(); if (src[i++] == ']') break; }
-    } else if (c == '"') {
-      j.t = J::Str; j.s = str();
-    } else if (src.compare(i, 4, "true") == 0) { j.t = J::Bool; j.b = true; i += 4; }
-    else if (src.compare(i, 5, "false") == 0) { j.t = J::Bool; i += 5; }
-    else if (src.compare(i, 4, "null") == 0) { i += 4; }
-    else {
-      char* end = nullptr;
-      j.t = J::Num; j.n = std::strtod(src.c_str() + i, &end);  // correctly rounded on glibc / MSVC / libc++
-      i = static_cast<size_t>(end - src.c_str());
-    }
-    return j;
-  }
-  std::string str() {
-    std::string out; ++i;
-    while (src[i] != '"') { if (src[i] == '\\') ++i; out += src[i++]; }
-    ++i;
-    return out;
-  }
-};
-
-J load(const std::string& path) {
-  std::ifstream f(path, std::ios::binary);
-  if (!f) { std::fprintf(stderr, "cannot open %s\n", path.c_str()); std::exit(2); }
-  std::stringstream ss; ss << f.rdbuf();
-  std::string s = ss.str();
-  Parser p{s};
-  return p.value();
-}
+using namespace ambac::json;
 
 // ---- comparison --------------------------------------------------------------------------------------
 int failures = 0, checked = 0, exact = 0;  // exact: bit-identical (reported, not required: spec 1.5)

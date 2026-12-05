@@ -1,0 +1,4 @@
+joint: worst layer, smallest reserve [deg] at frame
+  R_shoulder: control, 160.0 at 1
+  R_elbow: ligament, -2.8 at 7
+  R_wrist: fuse, -31.5 at 24

@@ -75,7 +75,7 @@ int ambac_motion_check(int n_joints, int n_frames, const ambac_brake_joint* join
   }
   for (int i = 0; i < nf * nj; ++i)
     if (!fin(q[i])) return AMBAC_ERR_NUMERIC;
-  // speeds: spec 3-point difference for uneven spacing, one-sided at the ends
+  // speeds: spec 3-point difference for uneven spacing (ambac_py.motion_check.speeds), one-sided at the ends
   std::vector<double> vel(static_cast<size_t>(nf) * nj);
   auto Q = [&](int k, int j) { return q[k * nj + j]; };
   for (int j = 0; j < nj; ++j) {
@@ -83,8 +83,8 @@ int ambac_motion_check(int n_joints, int n_frames, const ambac_brake_joint* join
     vel[(nf - 1) * nj + j] = (Q(nf - 1, j) - Q(nf - 2, j)) / (t[nf - 1] - t[nf - 2]);
     for (int k = 1; k < nf - 1; ++k) {
       const double h1 = t[k] - t[k - 1], h2 = t[k + 1] - t[k];
-      vel[k * nj + j] = -h2 / (h1 * (h1 + h2)) * Q(k - 1, j) + (h2 - h1) / (h1 * h2) * Q(k, j) +
-                        h1 / (h2 * (h1 + h2)) * Q(k + 1, j);
+      // differences of q, so that a still joint gets exactly 0 (F193)
+      vel[k * nj + j] = (h1 * h1 * (Q(k + 1, j) - Q(k, j)) + h2 * h2 * (Q(k, j) - Q(k - 1, j))) / (h1 * h2 * (h1 + h2));
     }
   }
   for (int k = 0; k < nf; ++k) {
