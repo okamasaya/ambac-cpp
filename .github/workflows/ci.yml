@@ -17,9 +17,14 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        maya: ["2025", "2026", "2027"]
         include:
           - maya: "2025"
+            update: "1"
+          - maya: "2026"
+            update: "3"
+          - maya: "2027"
             update: "1"
     steps:
       - uses: actions/checkout@v4
@@ -29,6 +34,9 @@ jobs:
           maya: ${{ matrix.maya }}
           update: ${{ matrix.update }}
           cache: true
+      - name: where the devkit keeps the Maya libraries
+        shell: bash
+        run: find "${{ steps.devkit.outputs.devkit-path }}" -maxdepth 5 \( -iname '*OpenMaya.*' -o -iname '*Foundation.*' \) -not -path '*/include/*' | head
       - run: cmake -S maya -B build-maya -DCMAKE_BUILD_TYPE=Release -DMAYA_DEVKIT="${{ steps.devkit.outputs.devkit-path }}"
       - run: cmake --build build-maya --config Release
       - uses: actions/upload-artifact@v4
@@ -37,3 +45,4 @@ jobs:
           path: |
             build-maya/**/ambacCheckCpp.mll
             build-maya/**/ambacCheckCpp.so
+            build-maya/**/ambacCheckCpp.bundle
