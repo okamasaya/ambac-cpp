@@ -4,7 +4,7 @@ AMBAC の物理 AI ツールキットの重い核（C++20）です。エンジ�
 
 | 使う側 | つなぎ方 | 予定 |
 | --- | --- | --- |
-| Python（[ambac-py](../ambac-py)） | nanobind で `ambac-core` の wheel にする | M3 |
+| Python（[ambac-py](https://github.com/okamasaya/ambac-py)） | nanobind で `ambac-core` の wheel にする | M3 |
 | MuJoCo | エンジンプラグイン（C++） | M3 |
 | ROS2 | rclcpp のノード | M4（保留中） |
 | Unity | C# から P/Invoke | M5 |
