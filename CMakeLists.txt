@@ -10,7 +10,7 @@ option(AMBAC_BUILD_TESTS "Build tests" ON)
 # Core library: C++ implementation behind a C ABI (include/ambac/ambac.h).
 # The same shared library is loaded by the Python binding (nanobind, M3),
 # the MuJoCo plugin (M3), the ROS2 node (M4), Unity via P/Invoke (M5) and UE5.
-set(AMBAC_SOURCES src/limits.cpp src/stopping.cpp src/c_api.cpp)
+set(AMBAC_SOURCES src/limits.cpp src/stopping.cpp src/l1.cpp src/c_api.cpp)
 add_library(ambac_core SHARED ${AMBAC_SOURCES})
 target_include_directories(ambac_core PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>

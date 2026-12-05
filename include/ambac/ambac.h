@@ -58,6 +58,36 @@ AMBAC_API int ambac_distance_to_end(int n, const double* q, const double* v, con
 AMBAC_API int ambac_braking_angle(int n, const double* w, const double* I, const double* tau, double td,
                                   const double* wn, double* out);
 
+/* ---- L1: judge each joint on its own (ambac_py.braking.l1_assess; spec/golden/arm3.json) ---------------- */
+
+/* Layers, in order of severity. */
+#define AMBAC_LAYER_CONTROL 0   /* the servo stops it inside the range */
+#define AMBAC_LAYER_LIGAMENT 1  /* the end stop beyond the range absorbs it */
+#define AMBAC_LAYER_FUSE 2      /* a replaceable part slips */
+#define AMBAC_LAYER_OVER 3      /* it reaches the hard end */
+
+typedef struct ambac_brake_joint {
+  double lo, hi;       /* range ends [rad], lo < hi */
+  double tau_pos;      /* torque limit in the + direction [N m], > 0 */
+  double tau_neg;      /* torque limit in the - direction [N m], > 0 */
+  double stroke;       /* end stop length beyond the range end [rad], > 0 (Python default: 20 deg) */
+  int fuse;            /* 1: replaceable part that may slip */
+  double wn;           /* servo bandwidth [rad/s]; +inf (INFINITY) = ideal servo (Python: None) */
+} ambac_brake_joint;
+
+/* n joints. q, v, I (effective inertia) required; h (bias torques) may be NULL (= 0).
+ * Each output array (length n) may be NULL if not wanted; layer gets AMBAC_LAYER_*. */
+AMBAC_API int ambac_l1_assess(int n, const ambac_brake_joint* joints, const double* q, const double* v,
+                              const double* I, const double* h, double td, double* dist, double* theta_m,
+                              double* reserve, double* v_entry, double* cap, int* layer);
+
+/* Motion check (ambac_py.motion_check; spec/golden/motion.json): n_frames >= 2 increasing times t,
+ * angles q (n_frames x n_joints, row-major). Speeds by the spec's 3-point difference, then L1 per frame
+ * (no bias torques). Outputs (n_frames x n_joints, row-major) may be NULL: v, reserve, layer. */
+AMBAC_API int ambac_motion_check(int n_joints, int n_frames, const ambac_brake_joint* joints, const double* I,
+                                 double td, const double* t, const double* q, double* v, double* reserve,
+                                 int* layer);
+
 #ifdef __cplusplus
 }
 #endif
