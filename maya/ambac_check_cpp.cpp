@@ -61,11 +61,14 @@ class AmbacCheckCpp : public MPxCommand {
 
   static MSyntax syntax() {
     MSyntax s;
-    s.addFlag("-cfg", "-config", MSyntax::kString);
-    s.addFlag("-s", "-start", MSyntax::kDouble);
-    s.addFlag("-e", "-end", MSyntax::kDouble);
-    s.addFlag("-csv", "-csvPath", MSyntax::kString);
-    s.addFlag("-clr", "-clear");
+    // Maya refuses short names over 3 letters and long names under 4, so "-end" is a short name here
+    const struct { const char *s, *l; MSyntax::MArgType type; } flags[] = {
+        {"-cfg", "-config", MSyntax::kString}, {"-s", "-start", MSyntax::kDouble},
+        {"-end", "-endFrame", MSyntax::kDouble}, {"-csv", "-csvPath", MSyntax::kString},
+        {"-clr", "-clear", MSyntax::kNoArg}};
+    for (const auto& f : flags)
+      if (s.addFlag(f.s, f.l, f.type) != MS::kSuccess)
+        MGlobal::displayError(MString("ambacCheckCpp: could not register the flag ") + f.l);
     return s;
   }
 
@@ -88,7 +91,7 @@ class AmbacCheckCpp : public MPxCommand {
       const MTime::Unit unit = MTime::uiUnit();
       double start = MAnimControl::minTime().as(unit), end = MAnimControl::maxTime().as(unit);
       if (db.isFlagSet("-start")) db.getFlagArgument("-start", 0, start);
-      if (db.isFlagSet("-end")) db.getFlagArgument("-end", 0, end);
+      if (db.isFlagSet("-endFrame")) db.getFlagArgument("-endFrame", 0, end);
       const int f0 = static_cast<int>(std::lround(start)), f1 = static_cast<int>(std::lround(end));
       if (f1 - f0 < 1) throw std::runtime_error("need at least 2 frames");
       const double spf = MTime(1.0, unit).as(MTime::kSeconds);   // seconds per frame
@@ -124,7 +127,7 @@ class AmbacCheckCpp : public MPxCommand {
 };
 
 MStatus initializePlugin(MObject obj) {
-  MFnPlugin plugin(obj, "AMBAC", "0.1-beta", "Any");
+  MFnPlugin plugin(obj, "AMBAC", "0.2-beta", "Any");
   return plugin.registerCommand(kCmd, AmbacCheckCpp::creator, AmbacCheckCpp::syntax);
 }
 

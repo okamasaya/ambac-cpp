@@ -18,6 +18,12 @@ Python 版（ambac-py `integrations/maya`）でベータテストを始め、並
 - 開発キットは CI で `blurstudio/mayaModuleActions`（MIT）の getMayaDevkit が Autodesk の公開ダウンロードから取ってくる（リポジトリには入れない）。利用条件は下の「開発キットの利用条件」。
 - 組み立てを確かめる版：2025（Update 1）・2026（Update 3）・2027（Update 1）× Windows・Linux・macOS。macOS の開発キットにライブラリが無い場合は `-undefined dynamic_lookup` で組み、Maya が読み込むときに解決する。
 
+## 開発キットを使わない試験（2026-12-23）
+
+`tests/test_maya_command.cpp` は、プラグインのソースを自作の「Maya の代わり」（`tests/fake_maya.hpp`。開発キットの中身は使っていない）で組み立てて動かします。読み込み、指定名、色、CSV、要約を確かめます。
+これで `-end` が使えない不具合（Maya の長い指定名は 4 文字以上）を見つけて直しました（`-end` は短い名前、`-endFrame` が長い名前）。
+開発キットを取ってくる `maya-plugin` ジョブは、手で始めたときだけ動きます。できた物は手元に移してから、GitHub から消します。
+
 ## 決めごと
 
 - 設定の JSON、色、CSV の列は Python 版と同じにする（テスターが乗り換えても同じに見える）。
