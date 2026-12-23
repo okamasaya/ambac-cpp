@@ -1,5 +1,5 @@
 name: ci
-on: [push, pull_request]
+on: [push, pull_request, workflow_dispatch]
 jobs:
   build:
     runs-on: ${{ matrix.os }}
@@ -13,6 +13,9 @@ jobs:
       - run: ctest --test-dir build -C Release --output-on-failure
 
   maya-plugin:                            # plan C2: does the Maya C++ plugin compile against the devkit?
+    # Only when started by hand: it downloads Autodesk's devkit (terms: docs/maya_plugin_plan.md).
+    # Download the artifacts, then delete them here.
+    if: github.event_name == 'workflow_dispatch'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -46,3 +49,4 @@ jobs:
             build-maya/**/ambacCheckCpp.mll
             build-maya/**/ambacCheckCpp.so
             build-maya/**/ambacCheckCpp.bundle
+          retention-days: 1

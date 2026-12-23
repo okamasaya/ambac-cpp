@@ -58,6 +58,18 @@ if(AMBAC_BUILD_TESTS)
   target_link_libraries(test_motion PRIVATE ambac_static)
   target_compile_definitions(test_motion PRIVATE AMBAC_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/golden")
   add_test(NAME motion COMMAND test_motion WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+
+  # The Maya plugin source against a small stand-in for the Maya API (no Maya, no devkit)
+  set(_fake "${CMAKE_CURRENT_BINARY_DIR}/fake_maya/maya")
+  foreach(_h MAnimControl MArgDatabase MDGContext MDGContextGuard MFnDependencyNode MFnPlugin MGlobal MPlug
+             MPxCommand MSelectionList MString MSyntax MTime)
+    file(WRITE "${_fake}/${_h}.h" "#include \"fake_maya.hpp\"\n")
+  endforeach()
+  add_executable(test_maya_command tests/test_maya_command.cpp)
+  target_include_directories(test_maya_command PRIVATE tests "${CMAKE_CURRENT_BINARY_DIR}/fake_maya")
+  target_link_libraries(test_maya_command PRIVATE ambac_static)
+  target_compile_definitions(test_maya_command PRIVATE AMBAC_GOLDEN_DIR="${CMAKE_CURRENT_SOURCE_DIR}/tests/golden")
+  add_test(NAME maya_command COMMAND test_maya_command WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
 endif()
 
 include(GNUInstallDirs)
